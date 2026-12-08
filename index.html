@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tính lời mua vàng Shopee</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1f2328; --muted:#6b7280; --line:#e5e1d8;
+    --gold:#b8860b; --gold-soft:#fbf3dc; --pos:#15803d; --pos-soft:#e7f6ec; --neg:#b91c1c; --neg-soft:#fdecec;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+  h1{font-size:24px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h2{font-size:15px;margin:0 0 14px;text-transform:uppercase;letter-spacing:.04em;color:var(--gold)}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input[type=text],input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;font-variant-numeric:tabular-nums}
+  input:focus{outline:2px solid var(--gold);outline-offset:-1px;border-color:transparent}
+  .check{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-size:14px}
+  hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase}
+  th:first-child,td:first-child{text-align:left}
+  td input{padding:5px 7px}
+  .cards-edit td input[type=text]{min-width:110px}
+  .cards-edit td input[type=number]{width:90px}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+  .btn:hover{border-color:var(--gold)}
+  .btn.del{color:var(--neg);padding:4px 9px}
+  .pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}
+  .best{background:var(--gold-soft)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  @media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .kpi .l{font-size:12px;color:var(--muted)}
+  .kpi .v{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+  .bar{height:6px;border-radius:3px;background:var(--pos);margin-top:4px}
+  .bar.n{background:var(--neg)}
+  .detail td{border:0;padding:5px 0}
+  .detail tr.total td{border-top:1px solid var(--line);font-weight:700;padding-top:8px}
+  .tag{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--gold-soft);color:var(--gold);margin-left:6px}
+  .scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tính lời mua vàng 24K Shopee → bán lại cửa hàng</h1>
+  <p class="sub">Mọi thông số đều chỉnh được, tự lưu trên trình duyệt. Tiền xu Shopee tính 1 xu = 1đ.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 20px">
+    <button class="btn" id="snapBtn">💾 Lưu kết quả hiện tại</button>
+    <button class="btn" id="exportBtn">⬇ Xuất file sao lưu</button>
+    <button class="btn" id="importBtn">⬆ Nhập file sao lưu</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div>
+      <div class="card">
+        <h2>Giá vàng</h2>
+        <div class="field">
+          <label>Giá niêm yết trên Shopee (1 sản phẩm)</label>
+          <input type="text" data-k="shopeePrice" class="money">
+        </div>
+        <div class="field">
+          <label>Giá cửa hàng thu mua lại (1 sản phẩm)</label>
+          <input type="text" data-k="sellPrice" class="money">
+        </div>
+        <div class="field">
+          <div class="row2">
+            <div><label>Tổng số sản phẩm mua</label>
+              <input type="number" data-k="qty" min="1" step="1"></div>
+            <div><label>Chia thành số đơn</label>
+              <input type="number" data-k="orders" min="1" step="1"></div>
+          </div>
+          <div class="hint">Sản phẩm chia đều vào các đơn. Mã giảm và hoàn xu tính riêng từng đơn.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>Mã giảm Shopee</h2>
+        <div class="row2">
+          <div class="field"><label>Giảm (%)</label><input type="number" data-k="voucherPct" step="0.1"></div>
+          <div class="field"><label>Giảm tối đa (đ, 0 = không giới hạn)</label><input type="text" data-k="voucherCap" class="money"></div>
+        </div>
+        <hr>
+        <h2>Ngày hội thành viên</h2>
+        <label class="check"><input type="checkbox" data-k="memberOn"> Áp dụng hoàn xu ngày hội thành viên</label>
+        <div class="row2">
+          <div class="field"><label>Hoàn xu (%)</label><input type="number" data-k="memberPct" step="0.1"></div>
+          <div class="field"><label>Tối đa mỗi đơn (xu)</label><input type="text" data-k="memberCap" class="money"></div>
+        </div>
+        <div class="field"><label>Số đơn tối đa được hoàn xu</label><input type="number" data-k="memberMaxOrders" min="0" step="1"></div>
+        <hr>
+        <h2>Chi phí khác</h2>
+        <div class="row2">
+          <div class="field"><label>Phí ship / khác mỗi đơn (đ)</label><input type="text" data-k="otherCost" class="money"></div>
+          <div class="field"><label>Hoàn tính trên</label>
+            <select data-k="cashbackBase" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit">
+              <option value="paid">Số tiền thực trả</option>
+              <option value="list">Giá niêm yết</option>
+            </select>
+          </div>
+        </div>
+        <div class="hint">Phí thẻ / tháng trừ 1 lần cho toàn bộ số đơn trong đợt mua. Hạn mức hoàn & chi tiêu tối thiểu áp theo tháng hay từng đơn: chỉnh riêng cho mỗi thẻ ở cột "Áp theo".</div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div>
+      <div class="card">
+        <h2>So sánh theo thẻ tín dụng</h2>
+        <div class="scroll">
+          <table id="resultTable"></table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>So sánh theo thẻ — phương án lời nhất của từng thẻ</h2>
+        <div class="scroll"><table id="bestCardTable"></table></div>
+        <div class="hint">Mỗi thẻ được tự tìm số sản phẩm và số đơn lời nhất (không phụ thuộc số bạn nhập). Bấm vào một dòng để áp dụng.</div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>Đề xuất mua bao nhiêu, chia mấy đơn — <span id="splitName"></span></h2>
+        <div id="splitBest" style="margin-bottom:12px;line-height:1.6"></div>
+        <div class="scroll"><table id="splitTable"></table></div>
+        <div class="hint">Mỗi dòng là một số lượng sản phẩm, với cách chia đơn lời nhất cho số lượng đó. Phạm vi thử tự tính theo giá Shopee, hạn mức thẻ và xu — không phụ thuộc số bạn nhập. Bấm vào một dòng để áp dụng.</div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>Danh sách thẻ tín dụng</h2>
+        <div class="scroll">
+          <table class="cards-edit">
+            <thead><tr><th>Tên thẻ</th><th>Hoàn (%)</th><th>Tối đa (đ)</th><th>Phí thẻ / tháng (đ)</th><th>Chi tiêu tối thiểu để được hoàn (đ)</th><th>Áp theo</th><th></th></tr></thead>
+            <tbody id="cardRows"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn" id="addCard">+ Thêm thẻ</button>
+          <button class="btn" id="reset">Khôi phục mặc định</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>Chi tiết — <span id="detailName"></span></h2>
+        <table class="detail" id="detail"></table>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>Lịch sử đã lưu</h2>
+        <div class="scroll"><table id="historyTable"></table></div>
+        <div class="hint">"Khôi phục" đưa toàn bộ thông số (giá, mã giảm, danh sách thẻ…) về lúc đã lưu. Nên "Xuất file sao lưu" định kỳ để không mất khi xoá dữ liệu trình duyệt.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULTS = {
+  shopeePrice: 14757120,
+  sellPrice: 13300000,
+  qty: 1,
+  voucherPct: 8,
+  voucherCap: 0,
+  memberOn: true,
+  memberPct: 5,
+  memberCap: 200000,
+  otherCost: 0,
+  orders: 1,
+  memberMaxOrders: 4,
+  cardCapScope: 'month',
+  cashbackBase: 'paid',
+  cards: [
+    { name: 'Không dùng thẻ hoàn', pct: 0,  cap: 0,       fee: 0 },
+    { name: 'Thẻ hoàn 10%',        pct: 10, cap: 500000,  fee: 0 },
+    { name: 'Thẻ hoàn 5%',         pct: 5,  cap: 300000,  fee: 0 },
+    { name: 'Thẻ hoàn 15%',        pct: 15, cap: 1000000, fee: 0 },
+  ],
+  selected: 1,
+};
+const KEY = 'gold-shopee-calc-v1';
+let S = load();
+
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return {...structuredClone(DEFAULTS), ...s}; } catch(e){}
+  return structuredClone(DEFAULTS);
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+const fmt = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
+const fmtNum = n => Math.round(n).toLocaleString('vi-VN');
+const parseMoney = s => Number(String(s).replace(/[^\d-]/g,'')) || 0;
+const pctFmt = n => (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+const capped = (base, pct, cap) => { const v = base * pct / 100; return cap > 0 ? Math.min(v, cap) : v; };
+
+function scopeOf(card){ return card.scope || S.cardCapScope || 'month'; }
+function splitOrders(qty, n){
+  const base = Math.floor(qty / n), extra = qty % n;
+  return Array.from({length: n}, (_, i) => base + (i < extra ? 1 : 0)); // lớn trước
+}
+function calc(card, nOrders = S.orders, qtyIn = S.qty){
+  const qty = Math.max(1, Math.floor(qtyIn) || 1);
+  const n = Math.min(qty, Math.max(1, Math.floor(nOrders) || 1));
+  const sizes = splitOrders(qty, n);
+  let list = 0, voucher = 0, cardRaw = 0, cardPerOrder = 0, memberBack = 0;
+  sizes.forEach((sz, i) => {
+    const l = S.shopeePrice * sz;
+    const v = capped(l, S.voucherPct, S.voucherCap);
+    const base = S.cashbackBase === 'list' ? l : l - v;
+    const raw = base * card.pct / 100;
+    list += l; voucher += v; cardRaw += raw;
+    if ((l - v + S.otherCost) >= (card.minSpend || 0)) cardPerOrder += capped(base, card.pct, card.cap); // điều kiện tối thiểu theo từng đơn
+    if (S.memberOn && i < (Math.floor(S.memberMaxOrders) || 0)) memberBack += capped(base, S.memberPct, S.memberCap);
+  });
+  const cardSpend = list - voucher + S.otherCost * n;                 // tổng tiền quẹt thẻ
+  const perOrder = scopeOf(card) === 'order';
+  const minOk = perOrder ? cardPerOrder > 0 || !card.pct : cardSpend >= (card.minSpend || 0);
+  const cardBack = perOrder ? cardPerOrder : (!minOk ? 0 : card.cap > 0 ? Math.min(cardRaw, card.cap) : cardRaw);
+  const cardCapTotal = card.cap > 0 ? (perOrder ? card.cap * n : card.cap) : 0;
+  const cardFull = cardCapTotal > 0 && cardBack >= cardCapTotal - 1;
+  const ship = S.otherCost * n;
+  const paid = list - voucher + ship;
+  const fee = card.fee || 0;
+  const netCost = paid - cardBack - memberBack + fee;
+  const revenue = S.sellPrice * qty;
+  const profit = revenue - netCost;
+  return { qty, n, sizes, cardCapTotal, cardFull, minOk, cardSpend, list, fee, ship, voucher, paid, cardBack, memberBack, netCost, revenue, profit,
+           roi: profit / netCost * 100,          // lời / vốn thực bỏ ra
+           roiPaid: profit / paid * 100,         // lời / tiền phải ứng ra lúc thanh toán
+           breakEven: netCost / qty };
+}
+// Tự tìm phương án tối ưu — KHÔNG dùng số lượng / số đơn người dùng nhập.
+// Phạm vi thử được tính từ giá Shopee, hạn mức hoàn thẻ, chi tiêu tối thiểu, xu ngày hội;
+// nếu phương án tốt nhất chạm biên thì tự nới rộng (tối đa 160 sp).
+const SCAN_HARD_MAX = 160;
+function autoLimit(card){
+  const unitPaid = Math.max(1, S.shopeePrice * (1 - S.voucherPct / 100));
+  const unitBase = S.cashbackBase === 'list' ? Math.max(1, S.shopeePrice) : unitPaid;
+  let cardItems = 0;
+  if (card.pct > 0) {
+    const needSpend = Math.max(card.minSpend || 0, card.cap > 0 ? card.cap / (card.pct / 100) * unitPaid / unitBase : 0);
+    cardItems = Math.ceil(needSpend / unitPaid) * (scopeOf(card) === 'order' ? 4 : 1);
+  }
+  let xuItems = 0;
+  if (S.memberOn && S.memberPct > 0) {
+    const perOrder = S.memberCap > 0 ? Math.ceil(S.memberCap / (S.memberPct / 100) / unitBase) : 10;
+    xuItems = (Math.floor(S.memberMaxOrders) || 0) * perOrder;
+  }
+  return Math.min(SCAN_HARD_MAX, Math.max(cardItems, xuItems, 1) + 4);
+}
+function scanTable(card){
+  // trả về: rows[q-1] = cách chia lời nhất cho q sp; best; bestFull; limit; unbounded
+  let lim = autoLimit(card), rows = [], best = null, bestFull = null;
+  for (;;) {
+    for (let q = rows.length + 1; q <= lim; q++) {
+      let b = null;
+      for (let n = 1; n <= q; n++) {
+        const o = calc(card, n, q);
+        if (!b || o.profit > b.profit + 0.5) b = o;
+        if (o.cardFull && (!bestFull || o.profit > bestFull.profit + 0.5)) bestFull = o;
+      }
+      rows.push(b);
+      if (!best || b.profit > best.profit + 0.5) best = b;
+    }
+    if (best.qty < lim - 2 || lim >= SCAN_HARD_MAX) break;
+    lim = Math.min(SCAN_HARD_MAX, lim * 2);
+  }
+  return { rows, best, bestFull, limit: lim, unbounded: best.qty >= lim - 2 };
+}
+function bestPlan(card){ return scanTable(card).best; }
+function sizesText(sizes){
+  const m = {}; sizes.forEach(x => m[x] = (m[x]||0) + 1);
+  return Object.keys(m).sort((a,b)=>b-a).map(k => `${m[k]} đơn × ${k} sp`).join(' + ');
+}
+
+/* ---------- inputs ---------- */
+document.querySelectorAll('[data-k]').forEach(el => {
+  const k = el.dataset.k;
+  if (el.type === 'checkbox') el.checked = !!S[k];
+  else if (el.classList.contains('money')) el.value = fmtNum(S[k]);
+  else el.value = S[k];
+  const ev = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input';
+  el.addEventListener(ev, () => {
+    if (el.type === 'checkbox') S[k] = el.checked;
+    else if (el.tagName === 'SELECT') S[k] = el.value;
+    else if (el.classList.contains('money')) S[k] = parseMoney(el.value);
+    else S[k] = Number(el.value) || 0;
+    save(); render();
+  });
+  if (el.classList.contains('money')) el.addEventListener('blur', () => el.value = fmtNum(S[k]));
+});
+
+/* ---------- card editor ---------- */
+function renderCardRows(){
+  const tb = document.getElementById('cardRows');
+  tb.innerHTML = '';
+  S.cards.forEach((c, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" value="${c.name.replace(/"/g,'&quot;')}" data-f="name"></td>
+      <td><input type="number" step="0.1" value="${c.pct}" data-f="pct"></td>
+      <td><input type="text" value="${fmtNum(c.cap)}" data-f="cap"></td>
+      <td><input type="text" value="${fmtNum(c.fee||0)}" data-f="fee"></td>
+      <td><input type="text" value="${fmtNum(c.minSpend||0)}" data-f="minSpend"></td>
+      <td><select data-f="scope" style="padding:5px;border:1px solid var(--line);border-radius:8px;font:inherit">
+        <option value="month"${scopeOf(c)==='month'?' selected':''}>Tháng / kỳ sao kê</option>
+        <option value="order"${scopeOf(c)==='order'?' selected':''}>Từng đơn</option>
+      </select></td>
+      <td><button class="btn del" title="Xoá">✕</button></td>`;
+    tr.querySelector('select').onchange = e => { c.scope = e.target.value; save(); render(); };
+    tr.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const f = inp.dataset.f;
+        c[f] = f === 'name' ? inp.value : (f === 'cap' || f === 'fee' || f === 'minSpend') ? parseMoney(inp.value) : (Number(inp.value) || 0);
+        save(); render();
+      });
+      if (['cap','fee','minSpend'].includes(inp.dataset.f)) inp.addEventListener('blur', () => inp.value = fmtNum(c[inp.dataset.f]||0));
+    });
+    tr.querySelector('.del').onclick = () => {
+      S.cards.splice(i, 1);
+      if (S.selected >= S.cards.length) S.selected = Math.max(0, S.cards.length - 1);
+      save(); renderCardRows(); render();
+    };
+    tb.appendChild(tr);
+  });
+}
+document.getElementById('addCard').onclick = () => {
+  S.cards.push({ name: 'Thẻ mới', pct: 10, cap: 500000, fee: 0, minSpend: 0 });
+  save(); renderCardRows(); render();
+};
+document.getElementById('reset').onclick = () => {
+  if (!confirm('Khôi phục toàn bộ thông số mặc định? (Lịch sử đã lưu vẫn được giữ)')) return;
+  localStorage.setItem(KEY, JSON.stringify({ history: S.history || [] })); location.reload();
+};
+
+/* ---------- output ---------- */
+function render(){
+  const rows = S.cards.map((c, i) => ({ c, i, r: calc(c) }));
+  const maxAbs = Math.max(1, ...rows.map(x => Math.abs(x.r.profit)));
+  const bestIdx = rows.length ? rows.reduce((a, b) => b.r.profit > a.r.profit ? b : a).i : -1;
+
+  const t = document.getElementById('resultTable');
+  t.innerHTML = `<thead><tr>
+      <th>Thẻ</th><th>Hoàn thẻ</th><th>Phí thẻ</th><th>Vốn thực</th><th>Lời / lỗ</th><th>% lời / vốn</th><th>Giá hoà vốn</th>
+    </tr></thead><tbody>` +
+    rows.map(({c, i, r}) => `
+      <tr data-i="${i}" class="${i === bestIdx ? 'best' : ''}" style="cursor:pointer">
+        <td>${i === S.selected ? '▸ ' : ''}${escapeHtml(c.name)}${i === bestIdx ? '<span class="tag">Tốt nhất</span>' : ''}
+          <div class="bar ${r.profit < 0 ? 'n' : ''}" style="width:${Math.abs(r.profit)/maxAbs*100}%"></div></td>
+        <td>${fmt(r.cardBack)}</td>
+        <td>${r.fee ? '−' + fmt(r.fee) : '0đ'}</td>
+        <td>${fmt(r.netCost)}</td>
+        <td class="${r.profit >= 0 ? 'pos' : 'neg'}">${(r.profit >= 0 ? '+' : '') + fmt(r.profit)}</td>
+        <td class="${r.profit >= 0 ? 'pos' : 'neg'}">${pctFmt(r.roi)}</td>
+        <td>${fmt(r.breakEven)}</td>
+      </tr>`).join('') + '</tbody>';
+  t.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { S.selected = +tr.dataset.i; save(); render(); });
+
+  // so sánh thẻ theo phương án lời nhất
+  const plans = S.cards.map((c, i) => { const sc = scanTable(c); return { c, i, o: sc.best, unb: sc.unbounded }; });
+  const topI = plans.length ? plans.reduce((a, b) => b.o.profit > a.o.profit ? b : a).i : -1;
+  const maxP = Math.max(1, ...plans.map(x => Math.abs(x.o.profit)));
+  const bt = document.getElementById('bestCardTable');
+  bt.innerHTML = `<thead><tr><th>Thẻ</th><th>Mua</th><th>Hoàn thẻ</th><th>Hoàn xu</th><th>Phí thẻ</th><th>Vốn thực</th><th>Lời / lỗ</th><th>% lời / vốn</th></tr></thead><tbody>` +
+    plans.map(({c, i, o, unb}) => `<tr data-i="${i}" data-q="${o.qty}" data-n="${o.n}" class="${i === topI ? 'best' : ''}" style="cursor:pointer">
+      <td>${escapeHtml(c.name)}${i === topI ? '<span class="tag">Tốt nhất</span>' : ''}
+        <div class="bar ${o.profit < 0 ? 'n' : ''}" style="width:${Math.abs(o.profit)/maxP*100}%"></div></td>
+      <td>${o.profit > 0 ? `${o.qty} sp / ${o.n} đơn` + (unb ? '<div class="hint neg">⚠ mua thêm vẫn lời hơn</div>' : '') : '<span class="neg">Không nên mua</span>'}</td>
+      <td>${fmt(o.cardBack)}${!o.minOk ? '<div class="hint neg">chưa đạt chi tiêu tối thiểu</div>' : o.cardCapTotal ? `<div class="hint">${o.cardFull ? '✅ đủ hạn mức' : Math.round(o.cardBack / o.cardCapTotal * 100) + '% hạn mức'}</div>` : ''}</td>
+      <td>${fmt(o.memberBack)}</td>
+      <td>${o.fee ? '−' + fmt(o.fee) : '0đ'}</td>
+      <td>${fmt(o.netCost)}</td>
+      <td class="${o.profit>=0?'pos':'neg'}">${(o.profit>=0?'+':'')+fmt(o.profit)}</td>
+      <td class="${o.profit>=0?'pos':'neg'}">${pctFmt(o.roi)}</td></tr>`).join('') + '</tbody>';
+  bt.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => {
+    S.selected = +tr.dataset.i; S.qty = +tr.dataset.q; S.orders = +tr.dataset.n;
+    document.querySelector('[data-k=qty]').value = S.qty;
+    document.querySelector('[data-k=orders]').value = S.orders;
+    save(); render();
+  });
+
+  const sel = rows[S.selected] || rows[0];
+  if (!sel) { document.getElementById('kpis').innerHTML = ''; return; }
+  const r = sel.r;
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><div class="l">Thanh toán Shopee</div><div class="v">${fmt(r.paid)}</div></div>
+    <div class="kpi"><div class="l">Tổng hoàn (thẻ + xu)</div><div class="v">${fmt(r.cardBack + r.memberBack)}</div></div>
+    <div class="kpi"><div class="l">Lời / lỗ — ${escapeHtml(sel.c.name)}</div><div class="v ${r.profit>=0?'pos':'neg'}">${(r.profit>=0?'+':'')+fmt(r.profit)}</div></div>
+    <div class="kpi"><div class="l">% lời trên vốn thực</div><div class="v ${r.profit>=0?'pos':'neg'}">${pctFmt(r.roi)}</div></div>`;
+
+  document.getElementById('detailName').textContent = sel.c.name;
+  document.getElementById('detail').innerHTML = `
+    <tr><td>Chia đơn</td><td>${sizesText(r.sizes)}</td></tr>
+    <tr><td>Giá niêm yết × ${r.qty}</td><td>${fmt(r.list)}</td></tr>
+    <tr><td>Mã giảm Shopee ${S.voucherPct}%${S.voucherCap>0?' (tối đa '+fmt(S.voucherCap)+'/đơn)':''}</td><td class="pos">−${fmt(r.voucher)}</td></tr>
+    ${r.ship ? `<tr><td>Phí ship / khác × ${r.n} đơn</td><td class="neg">+${fmt(r.ship)}</td></tr>` : ''}
+    <tr class="total"><td>Số tiền thanh toán</td><td>${fmt(r.paid)}</td></tr>
+    <tr><td>Hoàn thẻ ${sel.c.pct}%${sel.c.cap>0?' (tối đa '+fmt(sel.c.cap)+(scopeOf(sel.c)==='order'?'/đơn':'/tháng')+')':''}${sel.c.minSpend>0?`<div class="hint">Chi tiêu tối thiểu ${fmt(sel.c.minSpend)}${scopeOf(sel.c)==='order'?'/đơn':'/tháng'} — ${r.minOk?'<span class="pos">đã đạt</span>':'<span class="neg">CHƯA ĐẠT, không được hoàn</span>'}</div>`:''}</td><td class="pos">−${fmt(r.cardBack)}</td></tr>
+    <tr><td>Hoàn xu ngày hội ${S.memberOn ? S.memberPct+'% (tối đa '+fmtNum(S.memberCap)+' xu/đơn, '+Math.min(r.n, Math.floor(S.memberMaxOrders)||0)+'/'+r.n+' đơn được hoàn)' : '(không áp dụng)'}</td><td class="pos">−${fmt(r.memberBack)}</td></tr>
+    ${r.fee ? `<tr><td>Phí thẻ / tháng</td><td class="neg">+${fmt(r.fee)}</td></tr>` : ''}
+    <tr class="total"><td>Vốn thực bỏ ra</td><td>${fmt(r.netCost)}</td></tr>
+    <tr><td>Bán lại cửa hàng × ${r.qty}</td><td>${fmt(r.revenue)}</td></tr>
+    <tr class="total"><td>Lời / lỗ</td><td class="${r.profit>=0?'pos':'neg'}">${(r.profit>=0?'+':'')+fmt(r.profit)}</td></tr>
+    <tr><td>% lời trên vốn thực</td><td>${pctFmt(r.roi)}</td></tr>
+    <tr><td>% lời trên tiền thanh toán</td><td>${pctFmt(r.roiPaid)}</td></tr>
+    <tr><td>Giá bán tối thiểu để hoà vốn (1 sp)</td><td>${fmt(r.breakEven)}</td></tr>`;
+
+  // đề xuất số lượng + số đơn (không phụ thuộc số đang nhập)
+  document.getElementById('splitName').textContent = sel.c.name;
+  const scan = scanTable(sel.c);
+  const maxQ = scan.limit, opts = scan.rows, bestFull = scan.bestFull;
+  const bestProfit = scan.best;
+  const bestRoi = opts.reduce((a, b) => b.roi > a.roi + 1e-9 ? b : a);
+  const isCur = o => o.qty === r.qty && o.n === r.n;
+  const sb = document.getElementById('splitBest');
+  sb.innerHTML = bestProfit.profit <= 0
+    ? `<span class="neg">Với thẻ này, không có cách mua nào có lời (tốt nhất vẫn lỗ ${fmt(-bestProfit.profit)}).</span>`
+    : `👉 <b>Lời nhiều nhất:</b> mua <b>${bestProfit.qty} sp</b>, chia <b>${bestProfit.n} đơn</b> (${sizesText(bestProfit.sizes)}) → <span class="pos">+${fmt(bestProfit.profit)}</span> (${pctFmt(bestProfit.roi)})`
+      + (bestRoi !== bestProfit ? `<br>👉 <b>% lời cao nhất:</b> mua <b>${bestRoi.qty} sp</b>, chia <b>${bestRoi.n} đơn</b> → <span class="pos">+${fmt(bestRoi.profit)}</span> (${pctFmt(bestRoi.roi)})` : '');
+  if (sel.c.cap > 0) {
+    if (bestProfit.cardFull) sb.innerHTML += `<br>✅ Cách lời nhất đã dùng hết hạn mức hoàn thẻ ${fmt(bestProfit.cardCapTotal)}.`;
+    else if (bestFull) sb.innerHTML += `<br>💳 <b>Dùng hết hạn mức hoàn thẻ:</b> mua <b>${bestFull.qty} sp</b>, chia <b>${bestFull.n} đơn</b> (${sizesText(bestFull.sizes)}) → hoàn thẻ ${fmt(bestFull.cardBack)}, lời <span class="${bestFull.profit>=0?'pos':'neg'}">${(bestFull.profit>=0?'+':'')+fmt(bestFull.profit)}</span> — ${bestFull.profit < bestProfit.profit ? 'ít hơn cách lời nhất ' + fmt(bestProfit.profit - bestFull.profit) + ' vì phải mua thêm hàng bị lỗ chênh giá' : ''}`;
+    else sb.innerHTML += `<br>💳 Trong ${maxQ} sp không có cách nào dùng hết hạn mức hoàn thẻ ${fmt(sel.c.cap)}${scopeOf(sel.c)==='order'?'/đơn':''}.`;
+  }
+  if (scan.unbounded) sb.innerHTML += `<br><span class="neg">⚠ Đã thử tới ${maxQ} sp mà mua thêm vẫn lời hơn — kiểm tra lại hạn mức hoàn của thẻ (thẻ "Từng đơn" thường vẫn có hạn mức tháng) hoặc giá thu mua.</span>`;
+  const st = document.getElementById('splitTable');
+  st.innerHTML = `<thead><tr><th>Số sp</th><th>Số đơn</th><th>Cách chia</th><th>Hoàn xu</th><th>Hoàn thẻ</th><th>Lời / lỗ</th><th>% lời / vốn</th></tr></thead><tbody>` +
+    opts.map(o => `<tr data-q="${o.qty}" data-n="${o.n}" class="${o === bestProfit ? 'best' : ''}" style="cursor:pointer">
+      <td>${isCur(o) ? '▸ ' : ''}${o.qty}${o === bestProfit ? '<span class="tag">Lời nhất</span>' : ''}${o === bestRoi && o !== bestProfit ? '<span class="tag">% cao nhất</span>' : ''}</td>
+      <td>${o.n}</td>
+      <td>${sizesText(o.sizes)}</td>
+      <td>${fmt(o.memberBack)}</td>
+      <td>${fmt(o.cardBack)}${!o.minOk ? '<div class="hint neg">chưa đạt chi tiêu tối thiểu</div>' : o.cardCapTotal ? `<div class="hint">${o.cardFull ? '✅ đủ hạn mức' : Math.round(o.cardBack / o.cardCapTotal * 100) + '% hạn mức'}</div>` : ''}</td>
+      <td class="${o.profit>=0?'pos':'neg'}">${(o.profit>=0?'+':'')+fmt(o.profit)}</td>
+      <td class="${o.profit>=0?'pos':'neg'}">${pctFmt(o.roi)}</td></tr>`).join('') + '</tbody>';
+  st.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => {
+    S.qty = +tr.dataset.q; S.orders = +tr.dataset.n;
+    document.querySelector('[data-k=qty]').value = S.qty;
+    document.querySelector('[data-k=orders]').value = S.orders;
+    save(); render();
+  });
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+
+/* ---------- lưu / sao lưu ---------- */
+function snapshotInputs(){ const c = structuredClone(S); delete c.history; return c; }
+function today(){ const d = new Date(), z = x => String(x).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`; }
+document.getElementById('snapBtn').onclick = () => {
+  const note = prompt('Ghi chú cho bản lưu (có thể bỏ trống):', '');
+  if (note === null) return;
+  const plans = S.cards.map(c => { const o = bestPlan(c); return { name: c.name, qty: o.qty, n: o.n, profit: o.profit, roi: o.roi }; });
+  const top = plans.reduce((a, b) => b.profit > a.profit ? b : a, plans[0]);
+  S.history = S.history || [];
+  S.history.unshift({ time: new Date().toISOString(), note, top, plans, inputs: snapshotInputs() });
+  save(); renderHistory();
+};
+document.getElementById('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `tinh-loi-vang-${today()}.json`; a.click();
+  URL.revokeObjectURL(a.href);
+};
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const d = JSON.parse(t);
+    if (!d || !Array.isArray(d.cards)) throw new Error('bad');
+    if (!confirm('Thay toàn bộ dữ liệu hiện tại bằng file này?')) return;
+    localStorage.setItem(KEY, JSON.stringify(d)); location.reload();
+  }).catch(() => alert('File không hợp lệ.'));
+};
+function renderHistory(){
+  const h = S.history || [];
+  const t = document.getElementById('historyTable');
+  if (!h.length) { t.innerHTML = '<tbody><tr><td style="color:var(--muted)">Chưa có bản lưu nào. Bấm "💾 Lưu kết quả hiện tại" ở đầu trang.</td></tr></tbody>'; return; }
+  t.innerHTML = `<thead><tr><th>Thời gian</th><th>Ghi chú</th><th>Giá Shopee</th><th>Giá thu</th><th>Thẻ lời nhất</th><th>Mua</th><th>Lời</th><th></th></tr></thead><tbody>` +
+    h.map((x, i) => `<tr>
+      <td>${new Date(x.time).toLocaleString('vi-VN')}</td>
+      <td style="text-align:left;white-space:normal">${escapeHtml(x.note || '')}</td>
+      <td>${fmt(x.inputs.shopeePrice)}</td>
+      <td>${fmt(x.inputs.sellPrice)}</td>
+      <td style="text-align:left">${x.top ? escapeHtml(x.top.name) : ''}</td>
+      <td>${x.top ? `${x.top.qty} sp / ${x.top.n} đơn` : ''}</td>
+      <td class="${x.top && x.top.profit >= 0 ? 'pos' : 'neg'}">${x.top ? (x.top.profit >= 0 ? '+' : '') + fmt(x.top.profit) : ''}</td>
+      <td><button class="btn" data-restore="${i}">Khôi phục</button> <button class="btn del" data-del="${i}">✕</button></td>
+    </tr>`).join('') + '</tbody>';
+  t.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => {
+    if (!confirm('Khôi phục thông số của bản lưu này? Thông số hiện tại sẽ bị thay.')) return;
+    const keep = S.history;
+    S = { ...structuredClone(DEFAULTS), ...structuredClone(keep[+b.dataset.restore].inputs), history: keep };
+    save(); location.reload();
+  });
+  t.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (!confirm('Xoá bản lưu này?')) return;
+    S.history.splice(+b.dataset.del, 1); save(); renderHistory();
+  });
+}
+
+renderCardRows();
+render();
+renderHistory();
+</script>
+</body>
+</html>
